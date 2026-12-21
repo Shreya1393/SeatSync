@@ -62,3 +62,25 @@ async def redis_test():
 @pytest.fixture
 def hold_store(redis_test):
     return HoldStore(redis_test)
+
+
+from app.api.deps import get_redis
+from app.db.session import get_session
+
+
+@pytest.fixture
+async def api(db_engine, redis_test):
+    """HTTP client wired to the temporary Postgres DB and Redis DB 15."""
+
+    async def _session():
+        async with AsyncSession(db_engine, expire_on_commit=False) as s:
+            yield s
+
+    async def _redis():
+        return redis_test
+
+    app.dependency_overrides[get_session] = _session
+    app.dependency_overrides[get_redis] = _redis
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
