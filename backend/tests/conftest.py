@@ -84,3 +84,14 @@ async def api(db_engine, redis_test):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
         yield c
     app.dependency_overrides.clear()
+
+
+from app.api.deps import get_gateway
+from tests.fakes import FakeGateway
+
+
+@pytest.fixture
+def gateway(api):
+    gw = FakeGateway()
+    app.dependency_overrides[get_gateway] = lambda: gw
+    return gw

@@ -11,12 +11,17 @@ from app.core.errors import Forbidden, InvalidToken, Unauthorized
 from app.db.session import get_session
 from app.models import User
 from app.services.auth import decode_access_token, is_denylisted
+from app.services.payments import PaymentGateway, get_default_gateway
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_redis() -> Redis:
     return redis_client
+
+
+def get_gateway() -> PaymentGateway:
+    return get_default_gateway()
 
 
 def get_hold_store(redis: Redis = Depends(get_redis)) -> HoldStore:

@@ -46,3 +46,55 @@ class EmailTaken(AppError):
     status_code = 409
     code = "email_taken"
     default_message = "An account with this email already exists"
+
+
+class BookingNotFound(NotFound):
+    code = "booking_not_found"
+    default_message = "Booking not found"
+
+
+class PaymentNotFound(NotFound):
+    code = "payment_not_found"
+    default_message = "Payment not found"
+
+
+class IdempotencyKeyInvalid(AppError):
+    status_code = 400
+    code = "idempotency_key_invalid"
+    default_message = "Idempotency-Key header is required (1-128 characters)"
+
+
+class IdempotencyKeyReuse(AppError):
+    status_code = 422
+    code = "idempotency_key_reuse"
+    default_message = "This Idempotency-Key was already used with a different request"
+
+
+class HoldExpired(AppError):
+    status_code = 409
+    code = "hold_expired"
+    default_message = "Your hold has expired"
+
+
+class HoldNotActive(AppError):
+    status_code = 409
+    code = "hold_not_active"
+    default_message = "This hold can no longer be confirmed"
+
+
+class SoldOut(AppError):
+    status_code = 409
+    code = "sold_out"
+    default_message = "No capacity left in this slot"
+
+
+class AlreadyBooked(AppError):
+    status_code = 409
+    code = "already_booked"
+    default_message = "You already have a confirmed booking for this slot"
+
+
+class PaymentFailed(AppError):
+    status_code = 402
+    code = "payment_failed"
+    default_message = "Payment could not be processed; your hold is still active"

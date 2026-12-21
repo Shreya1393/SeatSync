@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     hold_ttl_seconds: int = 600
     max_hold_quantity: int = 4
 
+    payment_failure_rate: float = 0.0
+    payment_latency_ms: int = 0
+    payment_max_attempts: int = 3
+    payment_retry_base_delay_s: float = 0.1
+
     @model_validator(mode="after")
     def _check_secret(self):
         if self.app_env == "production" and (

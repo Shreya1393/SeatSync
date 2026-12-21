@@ -32,3 +32,54 @@ async def new_user(api):
 async def sql(engine, statement: str, **params) -> None:
     async with engine.begin() as conn:
         await conn.execute(text(statement), params)
+
+
+from datetime import datetime, timedelta, timezone
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Hold
+from app.services.auth import create_access_token
+from tests.factories import make_slot, make_user, make_venue_room
+
+
+def bearer(user) -> dict:
+    token, _ = create_access_token(user)
+    return {"Authorization": f"Bearer {token}"}
+
+
+async def committed_users(engine, n: int, role: str = "user"):
+    """Insert users directly (no password hashing) and mint access tokens for them."""
+    async with AsyncSession(engine, expire_on_commit=False) as s:
+        users = [await make_user(s, role=role) for _ in range(n)]
+        await s.commit()
+    return users, [bearer(u) for u in users]
+
+
+async def seed_slot(engine, capacity: int = 1, price_cents: int = 10000) -> uuid.UUID:
+    async with AsyncSession(engine, expire_on_commit=False) as s:
+        venue, room = await make_venue_room(s)
+        slot = await make_slot(s, venue, room, capacity=capacity, price_cents=price_cents)
+        await s.commit()
+        return slot.id
+
+
+async def insert_hold(engine, user_id, slot_id, *, quantity=1,
+                      ttl=timedelta(minutes=10), status="active") -> uuid.UUID:
+    """Create a DB hold directly, bypassing Redis (simulates a hold-layer failure)."""
+    async with AsyncSession(engine, expire_on_commit=False) as s:
+        hold = Hold(user_id=user_id, slot_id=slot_id, quantity=quantity, status=status,
+                    expires_at=datetime.now(timezone.utc) + ttl)
+        s.add(hold)
+        await s.commit()
+        return hold.id
+
+
+async def scalar(engine, statement: str, **params):
+    async with engine.connect() as conn:
+        return (await conn.execute(text(statement), params)).scalar_one()
+
+
+async def book(api, headers: dict, hold_id, key: str):
+    return await api.post("/bookings", json={"hold_id": str(hold_id)},
+                          headers={**headers, "Idempotency-Key": key})

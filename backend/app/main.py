@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 
-from app.api import auth, health, holds
+from app.api import auth, bookings, health, holds, payments
 from app.api.error_handlers import register_exception_handlers
 from app.cache.redis import redis_client
 from app.core.config import get_settings
@@ -21,7 +21,7 @@ async def lifespan(_: FastAPI):
     await engine.dispose()
 
 
-app = FastAPI(title="SeatSync API", version="0.3.0", lifespan=lifespan)
+app = FastAPI(title="SeatSync API", version="0.4.0", lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -37,3 +37,5 @@ register_exception_handlers(app)
 app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(holds.router)
+app.include_router(bookings.router)
+app.include_router(payments.router)
