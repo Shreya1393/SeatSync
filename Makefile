@@ -14,3 +14,9 @@ psql:
 	docker compose exec db psql -U seatsync -d seatsync
 logs-worker:
 	docker compose logs -f worker beat
+loadtest-up:
+	docker compose -f docker-compose.yml -f docker-compose.loadtest.yml up -d --force-recreate api
+loadtest-down:
+	docker compose up -d --force-recreate api
+logs-worker-once:
+	docker compose logs --tail=50 worker beat

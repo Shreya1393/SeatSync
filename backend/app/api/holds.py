@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_hold_store
+from app.api.deps import get_current_user, get_hold_store, rate_limit
 from app.cache.hold_store import HoldStore
 from app.db.session import get_session
 from app.models import Hold, User
@@ -14,7 +14,8 @@ from app.services.holds import HoldNotFound, create_hold, release_hold
 router = APIRouter(prefix="/holds", tags=["holds"])
 
 
-@router.post("", response_model=HoldOut, status_code=201)
+@router.post("", response_model=HoldOut, status_code=201,
+             dependencies=[Depends(rate_limit("hold"))])
 async def place_hold(
     body: HoldCreate,
     user: User = Depends(get_current_user),

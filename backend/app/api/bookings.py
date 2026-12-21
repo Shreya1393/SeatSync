@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_current_user, get_gateway, get_hold_store, get_search_cache
+from app.api.deps import get_current_user, get_gateway, get_hold_store, get_search_cache, rate_limit
 from app.cache.hold_store import HoldStore
 from app.core.errors import BookingNotFound, IdempotencyKeyInvalid
 from app.db.session import get_session
@@ -24,7 +24,8 @@ class CancelRequest(BaseModel):
     reason: str | None = Field(default=None, max_length=200)
 
 
-@router.post("", response_model=BookingOut, status_code=201)
+@router.post("", response_model=BookingOut, status_code=201,
+             dependencies=[Depends(rate_limit("booking"))])
 async def confirm_booking(
     body: BookingCreate,
     request: Request,

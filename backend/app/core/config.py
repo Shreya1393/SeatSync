@@ -43,6 +43,15 @@ class Settings(BaseSettings):
     webhook_allow_private_targets: bool = False
     outbox_batch_size: int = 100
 
+    db_pool_size: int = 10
+    db_max_overflow: int = 20
+
+    rate_limit_enabled: bool = True
+    rate_limit_hold_capacity: int = 10
+    rate_limit_hold_per_minute: int = 30
+    rate_limit_booking_capacity: int = 5
+    rate_limit_booking_per_minute: int = 20
+
     @model_validator(mode="after")
     def _check_secret(self):
         if self.app_env == "production" and (

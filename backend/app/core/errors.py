@@ -161,3 +161,20 @@ class InvalidWebhookUrl(AppError):
     status_code = 422
     code = "invalid_webhook_url"
     default_message = "Invalid webhook URL"
+
+
+class RateLimited(AppError):
+    status_code = 429
+    code = "rate_limited"
+    default_message = "Too many requests"
+
+    def __init__(self, *, retry_after: int, limit: int):
+        super().__init__(
+            f"Too many requests. Retry in {retry_after}s.",
+            details={"retry_after_seconds": retry_after, "limit": limit},
+            headers={
+                "Retry-After": str(retry_after),
+                "X-RateLimit-Limit": str(limit),
+                "X-RateLimit-Remaining": "0",
+            },
+        )

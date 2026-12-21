@@ -1,0 +1,10 @@
+# Usage: docker compose -f docker-compose.yml -f docker-compose.loadtest.yml up -d --force-recreate api
+services:
+  api:
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+    environment:
+      RATE_LIMIT_ENABLED: "false"
+      PAYMENT_LATENCY_MS: "50"
+      LOG_LEVEL: WARNING
+      DB_POOL_SIZE: "5"
+      DB_MAX_OVERFLOW: "10"

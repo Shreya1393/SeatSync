@@ -65,3 +65,31 @@ require_admin = require_role("admin")
 
 def get_search_cache(redis: Redis = Depends(get_redis)) -> SearchCache:
     return SearchCache(redis, get_settings().search_cache_ttl_seconds)
+
+
+from fastapi import Response
+
+from app.core.errors import RateLimited
+from app.services.rate_limit import RateLimiter
+
+
+def rate_limit(scope: str):
+    """Per-user token-bucket limit. Runs after authentication, before the handler body."""
+
+    async def dependency(
+        response: Response,
+        user: User = Depends(get_current_user),
+        redis: Redis = Depends(get_redis),
+    ) -> None:
+        s = get_settings()
+        if not s.rate_limit_enabled:
+            return
+        capacity = getattr(s, f"rate_limit_{scope}_capacity")
+        per_minute = getattr(s, f"rate_limit_{scope}_per_minute")
+        result = await RateLimiter(redis).check(scope, user.id, capacity, per_minute)
+        if not result.allowed:
+            raise RateLimited(retry_after=result.retry_after_seconds, limit=capacity)
+        response.headers["X-RateLimit-Limit"] = str(capacity)
+        response.headers["X-RateLimit-Remaining"] = str(result.remaining)
+
+    return dependency

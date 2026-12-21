@@ -112,3 +112,9 @@ async def clean_outbox(db_engine):
     async with db_engine.begin() as conn:
         await conn.execute(text("UPDATE outbox_events SET processed_at = now() WHERE processed_at IS NULL"))
         await conn.execute(text("UPDATE webhook_endpoints SET is_active = false"))
+
+
+@pytest.fixture(autouse=True)
+def _rate_limiting_off_by_default(monkeypatch):
+    """Existing concurrency tests fire many requests per user; rate-limit tests re-enable it."""
+    monkeypatch.setattr(get_settings(), "rate_limit_enabled", False)

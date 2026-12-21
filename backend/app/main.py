@@ -21,7 +21,7 @@ async def lifespan(_: FastAPI):
     await engine.dispose()
 
 
-app = FastAPI(title="SeatSync API", version="0.7.0", lifespan=lifespan)
+app = FastAPI(title="SeatSync API", version="0.8.0", lifespan=lifespan)
 
 
 @app.middleware("http")
