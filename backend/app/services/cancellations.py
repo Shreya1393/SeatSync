@@ -11,6 +11,7 @@ from app.core.errors import BookingNotFound, CancellationClosed, RefundFailed
 from app.core.retry import retry_async
 from app.models import Booking, Payment, Slot, User
 from app.services.audit import record_audit
+from app.services.outbox import EVENT_BOOKING_CANCELLED, publish_event
 from app.services.payments import GatewayError, PaymentGateway
 from app.services.refunds import compute_refund, is_cancellable_by_user
 
@@ -43,9 +44,13 @@ async def cancel_booking(
     if booking.status == "cancelled":
         return CancelResult(booking.id, already_cancelled=True)
 
-    slot_start = (
-        await session.execute(select(Slot.start_time).where(Slot.id == booking.slot_id))
-    ).scalar_one()
+    slot = (
+        await session.execute(
+            select(Slot.start_time, Slot.end_time, Slot.venue_id, Slot.currency)
+            .where(Slot.id == booking.slot_id)
+        )
+    ).one()
+    slot_start = slot.start_time
     now = datetime.now(timezone.utc)
     if not is_admin and not is_cancellable_by_user(slot_start, now):
         raise CancellationClosed()
@@ -104,6 +109,18 @@ async def cancel_booking(
                 "percent": decision.percent, "policy": decision.reason, "reason": reason,
             },
             ip=ip,
+        )
+        await publish_event(
+            session, event_type=EVENT_BOOKING_CANCELLED, aggregate_type="booking",
+            aggregate_id=booking.id,
+            payload={
+                "booking_id": str(booking.id), "user_id": str(booking.user_id),
+                "slot_id": str(booking.slot_id), "venue_id": str(slot.venue_id),
+                "quantity": booking.quantity, "total_cents": payment.amount_cents,
+                "currency": slot.currency, "status": "cancelled",
+                "refund_cents": decision.refund_cents, "by_admin": is_admin,
+                "start_time": slot.start_time.isoformat(), "end_time": slot.end_time.isoformat(),
+            },
         )
         await session.commit()
     except Exception:

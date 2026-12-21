@@ -28,6 +28,21 @@ class Settings(BaseSettings):
     search_cache_enabled: bool = True
     search_cache_ttl_seconds: int = 45  # keep within 30-60
 
+    celery_broker_url: str | None = None  # defaults to redis_url with database /1
+
+    email_backend: str = "console"  # console | smtp
+    email_from: str = "SeatSync <no-reply@seatsync.local>"
+    smtp_host: str = "sandbox.smtp.mailtrap.io"
+    smtp_port: int = 2525
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_starttls: bool = True
+
+    webhook_timeout_seconds: float = 5.0
+    webhook_max_attempts: int = 8
+    webhook_allow_private_targets: bool = False
+    outbox_batch_size: int = 100
+
     @model_validator(mode="after")
     def _check_secret(self):
         if self.app_env == "production" and (

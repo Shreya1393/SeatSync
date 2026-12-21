@@ -150,3 +150,14 @@ class InvalidRange(AppError):
     status_code = 422
     code = "invalid_range"
     default_message = "Invalid date range"
+
+
+class WebhookNotFound(NotFound):
+    code = "webhook_not_found"
+    default_message = "Webhook endpoint not found"
+
+
+class InvalidWebhookUrl(AppError):
+    status_code = 422
+    code = "invalid_webhook_url"
+    default_message = "Invalid webhook URL"

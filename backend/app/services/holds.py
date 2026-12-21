@@ -188,3 +188,11 @@ async def get_availability(
     if row is None:
         raise SlotNotFound(str(slot_id))
     return Availability(row.capacity, row.booked_count, await store.held_quantity(slot_id))
+
+
+async def sweep_expired_holds(session_factory) -> int:
+    """Beat job: sync DB rows with Redis expiry. Capacity already freed itself in Redis."""
+    async with session_factory() as session:
+        count = await expire_stale_holds(session)
+        await session.commit()
+        return count

@@ -95,3 +95,20 @@ def gateway(api):
     gw = FakeGateway()
     app.dependency_overrides[get_gateway] = lambda: gw
     return gw
+
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+
+@pytest.fixture
+def session_factory(db_engine):
+    return async_sessionmaker(db_engine, expire_on_commit=False)
+
+
+@pytest.fixture
+async def clean_outbox(db_engine):
+    """Isolate dispatcher tests from events/endpoints left behind by other tests."""
+    async with db_engine.begin() as conn:
+        await conn.execute(text("UPDATE outbox_events SET processed_at = now() WHERE processed_at IS NULL"))
+        await conn.execute(text("UPDATE webhook_endpoints SET is_active = false"))

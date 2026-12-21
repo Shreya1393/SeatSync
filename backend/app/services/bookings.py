@@ -19,6 +19,7 @@ from app.models import Booking, Hold, Payment, Slot, User
 from app.schemas.bookings import BookingOut, BookingPage, PaymentSummary, SlotSummary
 from app.services.audit import record_audit
 from app.services.holds import HoldNotFound, SlotUnavailable
+from app.services.outbox import EVENT_BOOKING_CONFIRMED, publish_event
 from app.services.payments import GatewayError, PaymentGateway
 
 log = logging.getLogger(__name__)
@@ -110,7 +111,8 @@ async def confirm_booking(
 
     slot = (
         await session.execute(
-            select(Slot.capacity, Slot.booked_count, Slot.price_cents, Slot.currency, Slot.start_time)
+            select(Slot.capacity, Slot.booked_count, Slot.price_cents, Slot.currency,
+                   Slot.start_time, Slot.end_time, Slot.venue_id)
             .where(Slot.id == hold.slot_id, Slot.deleted_at.is_(None))
         )
     ).first()
@@ -166,6 +168,16 @@ async def confirm_booking(
             entity_id=booking.id,
             details={"slot_id": str(slot_id), "quantity": quantity, "amount_cents": amount},
             ip=ip,
+        )
+        await publish_event(
+            session, event_type=EVENT_BOOKING_CONFIRMED, aggregate_type="booking",
+            aggregate_id=booking.id,
+            payload={
+                "booking_id": str(booking.id), "user_id": str(user.id), "slot_id": str(slot_id),
+                "venue_id": str(slot.venue_id), "quantity": quantity, "total_cents": amount,
+                "currency": slot.currency, "status": "confirmed",
+                "start_time": slot.start_time.isoformat(), "end_time": slot.end_time.isoformat(),
+            },
         )
         await session.commit()
     except IntegrityError:
