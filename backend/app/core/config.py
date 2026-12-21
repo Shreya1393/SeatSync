@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     payment_max_attempts: int = 3
     payment_retry_base_delay_s: float = 0.1
 
+    search_cache_enabled: bool = True
+    search_cache_ttl_seconds: int = 45  # keep within 30-60
+
     @model_validator(mode="after")
     def _check_secret(self):
         if self.app_env == "production" and (

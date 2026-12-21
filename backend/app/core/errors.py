@@ -98,3 +98,37 @@ class PaymentFailed(AppError):
     status_code = 402
     code = "payment_failed"
     default_message = "Payment could not be processed; your hold is still active"
+
+
+class VenueNotFound(NotFound):
+    code = "venue_not_found"
+    default_message = "Venue not found"
+
+
+class RoomNotFound(NotFound):
+    code = "room_not_found"
+    default_message = "Room not found"
+
+
+class DuplicateName(AppError):
+    status_code = 409
+    code = "duplicate_name"
+    default_message = "A record with this name already exists"
+
+
+class SlotOverlap(AppError):
+    status_code = 409
+    code = "slot_overlap"
+    default_message = "Another slot already occupies this room at that time"
+
+
+class HasActiveBookings(AppError):
+    status_code = 409
+    code = "has_active_bookings"
+    default_message = "This change conflicts with existing bookings"
+
+
+class InvalidSlot(AppError):
+    status_code = 422
+    code = "invalid_slot"
+    default_message = "Invalid slot"

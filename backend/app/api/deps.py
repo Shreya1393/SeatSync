@@ -55,3 +55,13 @@ def require_role(*roles: str):
         return user
 
     return checker
+
+
+from app.core.config import get_settings
+from app.services.search_cache import SearchCache
+
+require_admin = require_role("admin")
+
+
+def get_search_cache(redis: Redis = Depends(get_redis)) -> SearchCache:
+    return SearchCache(redis, get_settings().search_cache_ttl_seconds)

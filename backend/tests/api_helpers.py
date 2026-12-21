@@ -83,3 +83,35 @@ async def scalar(engine, statement: str, **params):
 async def book(api, headers: dict, hold_id, key: str):
     return await api.post("/bookings", json={"hold_id": str(hold_id)},
                           headers={**headers, "Idempotency-Key": key})
+
+
+from app.models import Room, Slot, Venue
+
+
+def future(days: int, hour: int = 10) -> datetime:
+    d = datetime.now(timezone.utc) + timedelta(days=days)
+    return d.replace(hour=hour, minute=0, second=0, microsecond=0)
+
+
+async def seed_venue(engine, *, city: str | None = None, tz: str | None = None):
+    async with AsyncSession(engine, expire_on_commit=False) as s:
+        extra = {"timezone": tz} if tz else {}
+        venue = Venue(name=f"V-{uuid.uuid4().hex[:6]}", city=city or f"City-{uuid.uuid4().hex[:6]}", **extra)
+        s.add(venue)
+        await s.flush()
+        room = Room(venue_id=venue.id, name="Room A")
+        s.add(room)
+        await s.commit()
+        return venue.id, room.id
+
+
+async def add_slot(engine, venue_id, room_id, start, *, hours=1, capacity=4,
+                   price_cents=10000, booked=0, deleted=False) -> uuid.UUID:
+    async with AsyncSession(engine, expire_on_commit=False) as s:
+        slot = Slot(venue_id=venue_id, room_id=room_id, start_time=start,
+                    end_time=start + timedelta(hours=hours), capacity=capacity,
+                    booked_count=booked, price_cents=price_cents,
+                    deleted_at=datetime.now(timezone.utc) if deleted else None)
+        s.add(slot)
+        await s.commit()
+        return slot.id
