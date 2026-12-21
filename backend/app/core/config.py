@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     redis_url: str
     jwt_secret: str = "change-me"
 
+    hold_ttl_seconds: int = 600
+    max_hold_quantity: int = 4
+
 
 @lru_cache
 def get_settings() -> Settings:

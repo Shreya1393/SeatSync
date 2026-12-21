@@ -1,0 +1,11 @@
+docker compose up --build -d
+docker compose exec api alembic upgrade head
+docker compose exec db psql -U seatsync -d seatsync -c "\dt"
+docker compose exec db psql -U seatsync -d seatsync -c "\d slots"   # constraints and indexes
+docker compose exec api alembic current                             # shows 0001 (head)
+
+# Reversibility on the dev DB
+docker compose exec api alembic downgrade base
+docker compose exec api alembic upgrade head
+
+make test                                                           # 2 health + 11 schema + 1 migration tests
