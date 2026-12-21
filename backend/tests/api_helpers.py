@@ -115,3 +115,10 @@ async def add_slot(engine, venue_id, room_id, start, *, hours=1, capacity=4,
         s.add(slot)
         await s.commit()
         return slot.id
+
+
+async def make_booking(api, engine, user, headers, slot_id, key: str = "k") -> dict:
+    hold_id = await insert_hold(engine, user.id, slot_id)
+    r = await book(api, headers, hold_id, key)
+    assert r.status_code == 201, r.text
+    return r.json()

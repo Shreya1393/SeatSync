@@ -225,3 +225,29 @@ async def list_user_bookings(
         )
     ).all()
     return BookingPage(items=[_to_out(*r) for r in rows], total=total or 0, limit=limit, offset=offset)
+
+
+async def list_bookings(
+    session: AsyncSession, *, user_id: uuid.UUID | None = None,
+    venue_id: uuid.UUID | None = None, status: str | None = None,
+    limit: int, offset: int,
+) -> BookingPage:
+    conditions = []
+    if user_id:
+        conditions.append(Booking.user_id == user_id)
+    if venue_id:
+        conditions.append(Slot.venue_id == venue_id)
+    if status:
+        conditions.append(Booking.status == status)
+    total = await session.scalar(
+        select(func.count()).select_from(Booking)
+        .join(Slot, Slot.id == Booking.slot_id).where(*conditions)
+    )
+    rows = (
+        await session.execute(
+            _views().where(*conditions)
+            .order_by(Booking.created_at.desc(), Booking.id.desc())
+            .limit(limit).offset(offset)
+        )
+    ).all()
+    return BookingPage(items=[_to_out(*r) for r in rows], total=total or 0, limit=limit, offset=offset)

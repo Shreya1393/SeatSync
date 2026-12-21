@@ -132,3 +132,21 @@ class InvalidSlot(AppError):
     status_code = 422
     code = "invalid_slot"
     default_message = "Invalid slot"
+
+
+class CancellationClosed(AppError):
+    status_code = 409
+    code = "cancellation_window_closed"
+    default_message = "Bookings can only be cancelled before the slot starts"
+
+
+class RefundFailed(AppError):
+    status_code = 502
+    code = "refund_failed"
+    default_message = "The refund could not be processed; your booking is unchanged, please retry"
+
+
+class InvalidRange(AppError):
+    status_code = 422
+    code = "invalid_range"
+    default_message = "Invalid date range"

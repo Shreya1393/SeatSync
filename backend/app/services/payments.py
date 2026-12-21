@@ -20,7 +20,8 @@ class ChargeResult:
 class PaymentGateway(Protocol):
     async def charge(self, *, amount_cents: int, currency: str, idempotency_key: str) -> ChargeResult: ...
 
-    async def refund(self, *, charge_ref: str, amount_cents: int) -> None: ...
+    async def refund(self, *, charge_ref: str, amount_cents: int,
+                     idempotency_key: str | None = None) -> None: ...
 
 
 class SimulatedGateway:
@@ -42,7 +43,8 @@ class SimulatedGateway:
         digest = hashlib.sha256(idempotency_key.encode()).hexdigest()[:20]
         return ChargeResult(ref=f"sim_{digest}")  # same key -> same charge
 
-    async def refund(self, *, charge_ref: str, amount_cents: int) -> None:
+    async def refund(self, *, charge_ref: str, amount_cents: int,
+                     idempotency_key: str | None = None) -> None:
         await self._delay()
 
 

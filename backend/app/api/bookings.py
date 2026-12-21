@@ -4,16 +4,24 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_gateway, get_hold_store
+from pydantic import BaseModel, Field
+
+from app.api.deps import get_current_user, get_gateway, get_hold_store, get_search_cache
 from app.cache.hold_store import HoldStore
 from app.core.errors import BookingNotFound, IdempotencyKeyInvalid
 from app.db.session import get_session
 from app.models import User
 from app.schemas.bookings import BookingCreate, BookingOut, BookingPage
 from app.services import bookings as svc
+from app.services import cancellations
 from app.services.payments import PaymentGateway
+from app.services.search_cache import SearchCache
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
+
+
+class CancelRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=200)
 
 
 @router.post("", response_model=BookingOut, status_code=201)
@@ -63,3 +71,23 @@ async def read_booking(
     if view is None or (view.user_id != user.id and user.role != "admin"):
         raise BookingNotFound()  # 404 for both cases: do not reveal existence
     return view
+
+
+@router.post("/{booking_id}/cancel", response_model=BookingOut)
+async def cancel_booking(
+    booking_id: uuid.UUID,
+    request: Request,
+    body: CancelRequest | None = None,
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+    gateway: PaymentGateway = Depends(get_gateway),
+    cache: SearchCache = Depends(get_search_cache),
+):
+    result = await cancellations.cancel_booking(
+        session, actor=user, booking_id=booking_id, gateway=gateway,
+        reason=body.reason if body else None,
+        ip=request.client.host if request.client else None,
+    )
+    if not result.already_cancelled:
+        await cache.bump()  # freed seats become visible in search immediately
+    return await svc.get_booking_view(session, booking_id)
