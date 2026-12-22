@@ -38,7 +38,7 @@ async def search_slots(
     ).all()
     items = [
         SlotSearchItem(
-            slot_id=s.id, venue=VenueRef(id=v.id, name=v.name, city=v.city),
+            slot_id=s.id, venue=VenueRef(id=v.id, name=v.name, city=v.city, timezone=v.timezone),
             room=RoomRef(id=r.id, name=r.name), start_time=s.start_time, end_time=s.end_time,
             capacity=s.capacity, seats_left=s.capacity - s.booked_count,
             price_cents=s.price_cents, currency=s.currency,

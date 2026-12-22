@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     webhook_allow_private_targets: bool = False
     outbox_batch_size: int = 100
 
+    cors_origins: str = "http://localhost:5173"  # comma-separated list
+
     db_pool_size: int = 10
     db_max_overflow: int = 20
 

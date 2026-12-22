@@ -120,6 +120,7 @@ class VenueRef(BaseModel):
     id: uuid.UUID
     name: str
     city: str
+    timezone: str
 
 
 class RoomRef(BaseModel):

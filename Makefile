@@ -20,3 +20,8 @@ loadtest-down:
 	docker compose up -d --force-recreate api
 logs-worker-once:
 	docker compose logs --tail=50 worker beat
+
+frontend-test:
+	docker compose exec frontend npm test
+frontend-check:
+	docker compose exec frontend npm run typecheck
