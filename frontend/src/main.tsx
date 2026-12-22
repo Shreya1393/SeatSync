@@ -6,7 +6,9 @@ import App from "./App";
 import { buildUrl } from "./api/client";
 import { createQueryClient } from "./api/queryClient";
 import { AuthProvider } from "./auth/AuthContext";
-import "./styles.css";
+import AppToaster from "./components/AppToaster";
+import { ThemeProvider } from "./theme/ThemeProvider";
+import "./index.css";
 
 const queryClient = createQueryClient();
 
@@ -15,12 +17,15 @@ void fetch(buildUrl("/health")).catch(() => undefined);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <App />
+            <AppToaster />
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ThemeProvider>
   </React.StrictMode>,
 );
