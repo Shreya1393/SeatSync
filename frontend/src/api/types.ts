@@ -44,9 +44,12 @@ export interface SlotSearchItem {
   currency: string;
 }
 
+export type TimeOfDay = "morning" | "afternoon" | "evening";
+
 export interface SlotSearchParams {
   venueId?: string;
   date?: string;
+  timeOfDay?: TimeOfDay;
   minCapacity?: number;
   page: number;
   pageSize: number;
@@ -168,4 +171,26 @@ export interface CancellationReport {
   items: CancellationItem[];
   limit: number;
   offset: number;
+}
+
+export type BookingWhen = "upcoming" | "past";
+
+export interface PolicyTier {
+  min_hours_before: number;
+  refund_percent: number;
+}
+
+export interface CancellationPolicy {
+  tiers: PolicyTier[];
+  admin_refund_percent: number;
+}
+
+export interface CancellationPreview {
+  booking_id: string;
+  cancellable: boolean;
+  reason: string;
+  refund_percent: number;
+  refund_cents: number;
+  amount_cents: number;
+  currency: string;
 }

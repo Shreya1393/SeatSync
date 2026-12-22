@@ -1,15 +1,14 @@
 import { QueryClient } from "@tanstack/react-query";
 import { ApiError } from "./client";
 
+/** 4xx answers will not change on retry; network failures and 5xx are worth two more tries. */
+export function shouldRetry(failureCount: number, error: unknown): boolean {
+  if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+  return failureCount < 2;
+}
+
 export function createQueryClient(): QueryClient {
   return new QueryClient({
-    defaultOptions: {
-      queries: {
-        // never retry 4xx (they will not change); retry transient failures twice
-        retry: (failureCount, error) =>
-          !(error instanceof ApiError && error.status < 500) && failureCount < 2,
-        refetchOnWindowFocus: false,
-      },
-    },
+    defaultOptions: { queries: { retry: shouldRetry, refetchOnWindowFocus: false } },
   });
 }

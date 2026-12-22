@@ -20,6 +20,9 @@ RUN pip install --no-cache-dir --no-index --find-links=/wheels -r requirements.t
 COPY --chown=app:app app ./app
 COPY --chown=app:app migrations ./migrations
 COPY --chown=app:app alembic.ini .
+COPY --chown=app:app scripts ./scripts
+# Windows checkouts may have CRLF line endings, which break /bin/sh.
+RUN sed -i 's/\r$//' scripts/*.sh
 
 USER app
 EXPOSE 8000

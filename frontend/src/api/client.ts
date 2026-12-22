@@ -73,16 +73,21 @@ async function parseError(res: Response): Promise<ApiError> {
   );
 }
 
-function send(path: string, opts: RequestOptions, token: string | null): Promise<Response> {
+async function send(path: string, opts: RequestOptions, token: string | null): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json", ...opts.headers };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers["Authorization"] = `Bearer ${token}`;
-  return fetch(buildUrl(path, opts.query), {
-    method: opts.method ?? "GET",
-    headers,
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-    signal: opts.signal,
-  });
+  try {
+    return await fetch(buildUrl(path, opts.query), {
+      method: opts.method ?? "GET",
+      headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      signal: opts.signal,
+    });
+  } catch (error) {
+    if ((error as { name?: string } | null)?.name === "AbortError") throw error; // cancelled on purpose
+    throw new ApiError(0, "network_error", "Cannot reach the server. Check your connection and try again.");
+  }
 }
 
 let refreshInFlight: Promise<boolean> | null = null;

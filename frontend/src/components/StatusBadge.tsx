@@ -1,3 +1,6 @@
+import { Badge } from "./ui/badge";
+
 export default function StatusBadge({ status }: { status: string }) {
-  return <span className={`badge badge-${status}`}>{status}</span>;
+  const variant = status === "confirmed" ? "success" : status === "cancelled" ? "destructive" : "secondary";
+  return <Badge variant={variant}>{status}</Badge>;
 }

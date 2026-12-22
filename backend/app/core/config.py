@@ -1,6 +1,7 @@
 from functools import lru_cache
+from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -53,6 +54,25 @@ class Settings(BaseSettings):
     rate_limit_hold_per_minute: int = 30
     rate_limit_booking_capacity: int = 5
     rate_limit_booking_per_minute: int = 20
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_asyncpg_driver(cls, v: str) -> str:
+        """Hosts such as Render hand out plain postgresql:// URLs; SQLAlchemy needs the async driver."""
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                v = "postgresql+asyncpg://" + v[len(prefix):]
+                break
+        return v.replace("sslmode=", "ssl=")  # asyncpg spells libpq's sslmode as ssl
+
+    @field_validator("redis_url")
+    @classmethod
+    def _default_redis_db(cls, v: str) -> str:
+        """Render's Key Value URL has no /<db> suffix, but the code derives other databases from it."""
+        parts = urlsplit(v)
+        if parts.path in ("", "/"):
+            return urlunsplit(parts._replace(path="/0"))
+        return v
 
     @model_validator(mode="after")
     def _check_secret(self):

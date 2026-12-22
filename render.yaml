@@ -1,0 +1,103 @@
+# Render Blueprint: free-tier demo deployment of SeatSync.
+#
+# Free-tier trade-offs (see docs/deploy-render.md):
+#  - Render has no free background workers, so the API container also runs the Celery worker
+#    and beat (RUN_EMBEDDED_WORKER). On the free plan they sleep whenever the API sleeps.
+#  - Free web services have no shell or pre-deploy command, so migrations and demo data
+#    are applied by backend/scripts/render_start.sh at container start.
+#  - Free Postgres expires 30 days after creation; free Key Value is in-memory only.
+#
+# Service names below decide the public URLs (https://<name>.onrender.com). If a name is
+# already taken Render adds a suffix; then update CORS_ORIGINS (api) and VITE_API_URL (web).
+
+databases:
+  - name: seatsync-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+    databaseName: seatsync
+    user: seatsync
+    ipAllowList: []   # private network only
+
+services:
+  - type: keyvalue
+    name: seatsync-redis
+    plan: free
+    region: singapore
+    maxmemoryPolicy: noeviction   # never silently drop holds, denylist entries or queued jobs
+    ipAllowList: []               # private network only
+
+  - type: web
+    name: seatsync-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile.prod
+    dockerCommand: sh scripts/render_start.sh
+    healthCheckPath: /health
+    autoDeployTrigger: checksPass   # deploy only when the commit's CI checks pass
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        fromDatabase:
+          name: seatsync-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: seatsync-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://seatsync-web.onrender.com
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "5"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: EMAIL_BACKEND
+        value: console
+      - key: RUN_EMBEDDED_WORKER
+        value: "true"
+      - key: BOOTSTRAP_DEMO_DATA
+        value: "true"
+      - key: ADMIN_EMAIL
+        sync: false   # prompted when the Blueprint is created
+      - key: ADMIN_PASSWORD
+        sync: false
+
+  - type: web
+    name: seatsync-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: VITE_API_URL
+        value: https://seatsync-api.onrender.com
+    routes:
+      - type: rewrite   # single-page app: unknown paths serve index.html
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

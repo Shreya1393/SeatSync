@@ -41,3 +41,32 @@ def test_prod_env_example_cannot_be_deployed_unedited():
     assert lines["APP_ENV"] == "production"
     with pytest.raises(ValidationError):
         make(app_env="production", jwt_secret=lines["JWT_SECRET"])
+
+
+def test_plain_postgres_urls_get_the_async_driver():
+    assert make(database_url="postgresql://u:p@h:5432/db").database_url == "postgresql+asyncpg://u:p@h:5432/db"
+    assert make(database_url="postgres://u:p@h/db").database_url == "postgresql+asyncpg://u:p@h/db"
+
+
+def test_async_postgres_urls_are_left_alone():
+    url = "postgresql+asyncpg://u:p@h:5432/db"
+    assert make(database_url=url).database_url == url
+
+
+def test_libpq_sslmode_is_translated_for_asyncpg():
+    url = make(database_url="postgresql://u:p@h/db?sslmode=require").database_url
+    assert url.endswith("?ssl=require")
+
+
+def test_redis_urls_without_a_database_number_default_to_db_0():
+    assert make(redis_url="redis://red-abc:6379").redis_url == "redis://red-abc:6379/0"
+    assert make(redis_url="rediss://:pw@red-abc:6379").redis_url == "rediss://:pw@red-abc:6379/0"
+
+
+def test_redis_urls_with_a_database_number_are_kept():
+    assert make(redis_url="redis://red-abc:6379/3").redis_url == "redis://red-abc:6379/3"
+
+
+def test_other_databases_can_still_be_derived_from_the_redis_url():
+    base = make(redis_url="redis://red-abc:6379").redis_url.rsplit("/", 1)[0]
+    assert f"{base}/1" == "redis://red-abc:6379/1"

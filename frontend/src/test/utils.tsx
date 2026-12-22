@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import App from "../App";
-import type { Booking, Hold, Room, SlotDetail, SlotSearchItem, User, Venue } from "../api/types";
+import type { Booking, CancellationPolicy, CancellationPreview, Hold, Room, SlotDetail, SlotSearchItem, User, Venue } from "../api/types";
 import { AuthProvider } from "../auth/AuthContext";
 import { tokenStore } from "../auth/tokenStore";
 
@@ -15,6 +15,22 @@ export const VENUE: Venue = {
 };
 export const ROOM: Room = { id: "r1", venue_id: "v1", name: "Room A" };
 export const PAIR = { access_token: "a1", refresh_token: "r1", token_type: "bearer", expires_in: 900 };
+
+export const POLICY: CancellationPolicy = {
+  tiers: [
+    { min_hours_before: 24, refund_percent: 100 },
+    { min_hours_before: 2, refund_percent: 50 },
+    { min_hours_before: 0, refund_percent: 0 },
+  ],
+  admin_refund_percent: 100,
+};
+
+export function preview(overrides: Partial<CancellationPreview> = {}): CancellationPreview {
+  return {
+    booking_id: "b1000000-aaaa-bbbb-cccc-000000000000", cancellable: true, reason: "full_refund",
+    refund_percent: 100, refund_cents: 50000, amount_cents: 50000, currency: "INR", ...overrides,
+  };
+}
 
 export const SLOT_DETAIL: SlotDetail = {
   id: "s1", venue_id: "v1", room_id: "r1",
@@ -97,6 +113,7 @@ export function routes(table: Record<string, Handler> = {}): Handler {
     "GET /venues": () => jsonResponse({ items: [VENUE], total: 1, limit: 100, offset: 0 }),
     "GET /venues/v1": () => jsonResponse(VENUE),
     "GET /venues/v1/rooms": () => jsonResponse([ROOM]),
+    "GET /policies/cancellation": () => jsonResponse(POLICY),
     ...table,
   };
   return (url, init) => {

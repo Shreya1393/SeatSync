@@ -1,3 +1,6 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "./ui/button";
+
 interface Props {
   page: number;
   pageSize: number;
@@ -8,10 +11,16 @@ interface Props {
 export default function Pagination({ page, pageSize, total, onChange }: Props) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
-    <nav className="pagination" aria-label="Pagination">
-      <button type="button" disabled={page <= 1} onClick={() => onChange(page - 1)}>Previous</button>
-      <span>Page {page} of {pages}</span>
-      <button type="button" disabled={page >= pages} onClick={() => onChange(page + 1)}>Next</button>
+    <nav className="mt-6 flex items-center justify-center gap-4" aria-label="Pagination">
+      <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        <ChevronLeft aria-hidden="true" />
+        Previous
+      </Button>
+      <span className="text-sm text-muted-foreground">Page {page} of {pages}</span>
+      <Button type="button" variant="outline" size="sm" disabled={page >= pages} onClick={() => onChange(page + 1)}>
+        Next
+        <ChevronRight aria-hidden="true" />
+      </Button>
     </nav>
   );
 }

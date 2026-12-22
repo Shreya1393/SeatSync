@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { adminApi } from "./admin";
-import { bookingsApi, holdsApi, type BookingListParams } from "./booking";
+import { bookingsApi, holdsApi, policyApi, type BookingListParams } from "./booking";
 import { catalogApi } from "./catalog";
 import type { AdminFilters, GroupBy, SlotSearchParams, Venue } from "./types";
 
@@ -105,8 +105,8 @@ export function useCancelBooking() {
 }
 
 // ---------- admin ----------
-export function useAdminSummary(f: AdminFilters) {
-  return useQuery({ queryKey: ["admin", "summary", f], queryFn: () => adminApi.summary(f) });
+export function useAdminSummary(f: AdminFilters, enabled = true) {
+  return useQuery({ queryKey: ["admin", "summary", f], queryFn: () => adminApi.summary(f), enabled });
 }
 export function useAdminOccupancy(f: AdminFilters, groupBy: GroupBy) {
   return useQuery({ queryKey: ["admin", "occupancy", f, groupBy], queryFn: () => adminApi.occupancy(f, groupBy) });
@@ -126,5 +126,25 @@ export function useAdminBookings(params: BookingListParams) {
     queryKey: ["admin", "bookings", params],
     queryFn: () => adminApi.bookings(params),
     placeholderData: keepPreviousData,
+  });
+}
+
+// ---------- cancellation ----------
+export function useCancellationPolicy() {
+  return useQuery({
+    queryKey: ["policy", "cancellation"],
+    queryFn: () => policyApi.cancellation(),
+    staleTime: 60 * 60_000,
+  });
+}
+
+/** Refunds depend on the time left, so this is never served from a stale cache. */
+export function useCancellationPreview(id: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ["booking", id, "preview"],
+    queryFn: () => bookingsApi.preview(id!),
+    enabled: enabled && !!id,
+    staleTime: 0,
+    gcTime: 0,
   });
 }

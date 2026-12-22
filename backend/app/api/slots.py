@@ -1,5 +1,6 @@
 import uuid
 from datetime import date as date_type
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +26,8 @@ def _ip(request: Request) -> str | None:
 async def search(
     date: date_type | None = None,
     venue_id: uuid.UUID | None = None,
+    time_of_day: Literal["morning", "afternoon", "evening"] | None = Query(
+        None, description="Start hour in the venue's timezone"),
     min_capacity: int = Query(1, ge=1, le=1000, description="Minimum seats left"),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
@@ -34,6 +37,7 @@ async def search(
     params = {
         "date": date.isoformat() if date else None,
         "venue_id": str(venue_id) if venue_id else None,
+        "time_of_day": time_of_day,
         "min_capacity": min_capacity, "limit": limit, "offset": offset,
     }
     key = None
@@ -45,7 +49,8 @@ async def search(
         key = lookup.key
 
     page = await search_slots(session, day=date, venue_id=venue_id,
-                              min_capacity=min_capacity, limit=limit, offset=offset)
+                              min_capacity=min_capacity, limit=limit, offset=offset,
+                              time_of_day=time_of_day)
     payload = page.model_dump_json()
     if key:
         await cache.store(key, payload)

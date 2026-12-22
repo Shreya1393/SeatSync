@@ -28,3 +28,12 @@ export function formatPercent(rate: number): string {
 export function shortId(id: string): string {
   return id.slice(0, 8);
 }
+
+/** "1 hr", "45 min" or "1 hr 30 min" between two instants. */
+export function formatDuration(startIso: string, endIso: string): string {
+  const minutes = Math.max(0, Math.round((new Date(endIso).getTime() - new Date(startIso).getTime()) / 60000));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
+}

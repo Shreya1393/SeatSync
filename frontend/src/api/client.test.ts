@@ -113,3 +113,32 @@ describe("buildUrl", () => {
     expect(buildUrl("/x", undefined, "https://api.example.com/")).toBe("https://api.example.com/x");
   });
 });
+
+describe("network failures", () => {
+  it("turns a failed fetch into a typed network error", async () => {
+    mockFetch(() => {
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(apiFetch("/x")).rejects.toMatchObject({
+      name: "ApiError", status: 0, code: "network_error",
+      message: "Cannot reach the server. Check your connection and try again.",
+    });
+  });
+
+  it("lets deliberate aborts through untouched", async () => {
+    mockFetch(() => {
+      throw new DOMException("aborted", "AbortError");
+    });
+    await expect(apiFetch("/x")).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("keeps the session when only the refresh request cannot reach the server", async () => {
+    tokenStore.set("old", "r1");
+    mockFetch((url) => {
+      if (url.pathname === "/auth/refresh") throw new TypeError("Failed to fetch");
+      return errorResponse(401, "invalid_token", "expired");
+    });
+    await expect(apiFetch("/x", { auth: true })).rejects.toMatchObject({ status: 401 });
+    expect(tokenStore.getRefresh()).toBe("r1");
+  });
+});

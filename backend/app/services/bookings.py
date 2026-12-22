@@ -223,17 +223,29 @@ async def get_booking_view(session: AsyncSession, booking_id: uuid.UUID) -> Book
 
 
 async def list_user_bookings(
-    session: AsyncSession, user_id: uuid.UUID, *, status: str | None, limit: int, offset: int
+    session: AsyncSession, user_id: uuid.UUID, *, status: str | None, limit: int, offset: int,
+    when: str | None = None,
 ) -> BookingPage:
     conditions = [Booking.user_id == user_id]
+    order = (Booking.created_at.desc(), Booking.id.desc())
     if status:
         conditions.append(Booking.status == status)
-    total = await session.scalar(select(func.count()).select_from(Booking).where(*conditions))
+    if when:
+        now = datetime.now(timezone.utc)
+        conditions.append(Booking.status == "confirmed")
+        if when == "upcoming":
+            conditions.append(Slot.start_time > now)
+            order = (Slot.start_time.asc(), Booking.id.asc())  # soonest first
+        else:
+            conditions.append(Slot.start_time <= now)
+            order = (Slot.start_time.desc(), Booking.id.desc())  # most recent first
+    total = await session.scalar(
+        select(func.count()).select_from(Booking)
+        .join(Slot, Slot.id == Booking.slot_id).where(*conditions)
+    )
     rows = (
         await session.execute(
-            _views().where(*conditions)
-            .order_by(Booking.created_at.desc(), Booking.id.desc())
-            .limit(limit).offset(offset)
+            _views().where(*conditions).order_by(*order).limit(limit).offset(offset)
         )
     ).all()
     return BookingPage(items=[_to_out(*r) for r in rows], total=total or 0, limit=limit, offset=offset)

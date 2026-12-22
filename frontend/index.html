@@ -3,10 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="SeatSync: find a seat, hold it, and book it without anyone beating you to it." />
     <title>SeatSync</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Sets the dark class before first paint; an external file keeps the CSP free of inline scripts. -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>SeatSync needs JavaScript to run. Please enable it and reload the page.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

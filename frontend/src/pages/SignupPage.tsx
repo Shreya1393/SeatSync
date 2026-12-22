@@ -1,8 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { toast } from "sonner";
 import { ApiError } from "../api/client";
-import ErrorMessage from "../components/ErrorMessage";
 import { useAuth } from "../auth/AuthContext";
+import ErrorMessage from "../components/ErrorMessage";
+import { Button } from "../components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader } from "../components/ui/card";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
 
 export default function SignupPage() {
   const { signup, status } = useAuth();
@@ -22,6 +27,7 @@ export default function SignupPage() {
     setError(null);
     try {
       await signup(email, password, fullName);
+      toast.success("Account created", { description: "You are signed in." });
     } catch (err) {
       setError(err);
     } finally {
@@ -30,34 +36,40 @@ export default function SignupPage() {
   }
 
   return (
-    <section className="narrow">
-      <h1>Create your account</h1>
-      <form onSubmit={onSubmit}>
-        <div className="field">
-          <label>Full name
-            <input value={fullName} onChange={(e) => setFullName(e.target.value)} required maxLength={120} />
-          </label>
-          {fields.full_name ? <small className="field-error">{fields.full_name}</small> : null}
-        </div>
-        <div className="field">
-          <label>Email
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-          </label>
-          {fields.email ? <small className="field-error">{fields.email}</small> : null}
-        </div>
-        <div className="field">
-          <label>Password
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                   required minLength={8} autoComplete="new-password" />
-          </label>
-          {fields.password
-            ? <small className="field-error">{fields.password}</small>
-            : <small className="muted">At least 8 characters</small>}
-        </div>
-        <ErrorMessage error={error} />
-        <button type="submit" disabled={busy}>{busy ? "Creating…" : "Sign up"}</button>
-      </form>
-      <p className="muted">Already registered? <Link to="/login">Log in</Link></p>
-    </section>
+    <div className="mx-auto w-full max-w-md pt-6">
+      <Card>
+        <CardHeader className="pb-4">
+          <h1 className="text-2xl font-bold tracking-tight">Create your account</h1>
+          <CardDescription>It takes a few seconds, and there is nothing to pay.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form className="grid gap-4" onSubmit={onSubmit}>
+            <div className="grid gap-2">
+              <Label htmlFor="signup-name">Full name</Label>
+              <Input id="signup-name" value={fullName} onChange={(e) => setFullName(e.target.value)} required maxLength={120} />
+              {fields.full_name ? <small className="text-destructive">{fields.full_name}</small> : null}
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="signup-email">Email</Label>
+              <Input id="signup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+              {fields.email ? <small className="text-destructive">{fields.email}</small> : null}
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="signup-password">Password</Label>
+              <Input id="signup-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                     required minLength={8} autoComplete="new-password" />
+              {fields.password
+                ? <small className="text-destructive">{fields.password}</small>
+                : <small className="text-muted-foreground">At least 8 characters</small>}
+            </div>
+            <ErrorMessage error={error} />
+            <Button type="submit" size="lg" disabled={busy}>{busy ? "Creating…" : "Sign up"}</Button>
+          </form>
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            Already registered? <Link className="font-medium text-primary hover:underline" to="/login">Log in</Link>
+          </p>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

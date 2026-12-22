@@ -36,7 +36,7 @@ describe("admin screens", () => {
   it("shows the KPI cards and report tables to admins", async () => {
     mockFetch(withSession(routes(dashboard), "admin"));
     renderApp("/admin");
-    expect((await screen.findAllByText("61.7%")).length).toBeGreaterThanOrEqual(1);
+    expect((await screen.findAllByText("61.7%")).length).toBeGreaterThan(0);
     expect(screen.getByText(/37 of 60 seats/)).toBeInTheDocument();
     expect((await screen.findAllByText(/4,500\.00/)).length).toBeGreaterThan(0);
     expect(screen.getByText(/20% rate|20\.0% rate/)).toBeInTheDocument();

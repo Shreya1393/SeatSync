@@ -1,7 +1,7 @@
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import DateTime, cast, func, literal, select
+from sqlalchemy import DateTime, and_, cast, extract, func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Room, Slot, Venue
@@ -10,7 +10,7 @@ from app.schemas.catalog import RoomRef, SlotSearchItem, SlotSearchPage, VenueRe
 
 async def search_slots(
     session: AsyncSession, *, day: date | None, venue_id: uuid.UUID | None,
-    min_capacity: int, limit: int, offset: int,
+    min_capacity: int, limit: int, offset: int, time_of_day: str | None = None,
 ) -> SlotSearchPage:
     conds = [
         Slot.deleted_at.is_(None), Venue.deleted_at.is_(None), Room.deleted_at.is_(None),
@@ -27,6 +27,15 @@ async def search_slots(
             Slot.start_time >= func.timezone(Venue.timezone, lo),
             Slot.start_time < func.timezone(Venue.timezone, hi),
         ]
+
+    if time_of_day:
+        # Hour of day in each venue's own timezone: morning < 12:00, afternoon 12:00-16:59, evening 17:00+.
+        hour = extract("hour", func.timezone(Venue.timezone, Slot.start_time))
+        conds.append({
+            "morning": hour < 12,
+            "afternoon": and_(hour >= 12, hour < 17),
+            "evening": hour >= 17,
+        }[time_of_day])
 
     joins = lambda q: q.join(Venue, Venue.id == Slot.venue_id).join(Room, Room.id == Slot.room_id)
     total = await session.scalar(joins(select(func.count()).select_from(Slot)).where(*conds))

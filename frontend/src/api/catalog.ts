@@ -11,6 +11,7 @@ export const catalogApi = {
       query: {
         venue_id: p.venueId,
         date: p.date,
+        time_of_day: p.timeOfDay,
         min_capacity: p.minCapacity,
         limit: p.pageSize,
         offset: (p.page - 1) * p.pageSize,

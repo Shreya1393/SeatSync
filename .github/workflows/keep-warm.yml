@@ -1,0 +1,22 @@
+name: Keep demo warm
+
+# Optional. Free Render web services sleep after 15 idle minutes (and the embedded Celery
+# worker sleeps with them). Set a repository variable DEMO_API_URL, e.g.
+# https://seatsync-api.onrender.com, to ping /health every 10 minutes.
+# One always-on free service uses ~744 of the 750 free instance hours in a 31-day month.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: ${{ vars.DEMO_API_URL != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      DEMO_API_URL: ${{ vars.DEMO_API_URL }}
+    steps:
+      - run: curl -fsS --max-time 90 --retry 2 --retry-delay 15 "$DEMO_API_URL/health"

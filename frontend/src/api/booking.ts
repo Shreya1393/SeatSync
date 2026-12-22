@@ -1,5 +1,5 @@
 import { apiFetch } from "./client";
-import type { Booking, BookingStatus, Hold, Page } from "./types";
+import type { Booking, BookingStatus, BookingWhen, CancellationPolicy, CancellationPreview, Hold, Page } from "./types";
 
 export const holdsApi = {
   create: (slotId: string, quantity: number) =>
@@ -10,6 +10,7 @@ export const holdsApi = {
 
 export interface BookingListParams {
   status?: BookingStatus;
+  when?: BookingWhen;
   page: number;
   pageSize: number;
 }
@@ -25,13 +26,18 @@ export const bookingsApi = {
   list: (p: BookingListParams) =>
     apiFetch<Page<Booking>>("/bookings", {
       auth: true,
-      query: { status: p.status, limit: p.pageSize, offset: (p.page - 1) * p.pageSize },
+      query: { status: p.status, when: p.when, limit: p.pageSize, offset: (p.page - 1) * p.pageSize },
     }),
   get: (id: string) => apiFetch<Booking>(`/bookings/${id}`, { auth: true }),
+  preview: (id: string) => apiFetch<CancellationPreview>(`/bookings/${id}/cancellation-preview`, { auth: true }),
   cancel: (id: string, reason?: string) =>
     apiFetch<Booking>(`/bookings/${id}/cancel`, {
       method: "POST",
       auth: true,
       body: reason ? { reason } : {},
     }),
+};
+
+export const policyApi = {
+  cancellation: () => apiFetch<CancellationPolicy>("/policies/cancellation"),
 };

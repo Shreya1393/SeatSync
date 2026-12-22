@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatMoney, formatPercent, formatSlotTime, shortId } from "./format";
+import { formatDateTime, formatDuration, formatMoney, formatPercent, formatSlotTime, shortId } from "./format";
 
 describe("format", () => {
   it("formats cents as currency", () => {
@@ -19,5 +19,11 @@ describe("format", () => {
     expect(formatPercent(0.6167)).toBe("61.7%");
     expect(formatPercent(0)).toBe("0.0%");
     expect(shortId("b1000000-aaaa-bbbb-cccc-000000000000")).toBe("b1000000");
+  });
+
+  it("describes durations", () => {
+    expect(formatDuration("2030-06-01T04:30:00Z", "2030-06-01T05:30:00Z")).toBe("1 hr");
+    expect(formatDuration("2030-06-01T04:30:00Z", "2030-06-01T05:15:00Z")).toBe("45 min");
+    expect(formatDuration("2030-06-01T04:30:00Z", "2030-06-01T06:00:00Z")).toBe("1 hr 30 min");
   });
 });
