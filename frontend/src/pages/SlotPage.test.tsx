@@ -2,12 +2,16 @@ import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
-  SLOT_DETAIL, errorResponse, hold, jsonResponse, mockFetch, renderApp, requestsTo, routes, withSession,
+  SLOT_DETAIL, VENUE, errorResponse, hold, jsonResponse, mockFetch, renderApp, requestsTo, routes, withSession,
 } from "../test/utils";
 
 describe("SlotPage", () => {
   it("shows availability and asks anonymous visitors to log in", async () => {
-    mockFetch(routes({ "GET /slots/s1": () => jsonResponse(SLOT_DETAIL) }));
+    mockFetch(routes({
+      "GET /slots/s1": () => jsonResponse(SLOT_DETAIL),
+      "GET /venues/v1": () => jsonResponse(VENUE),
+      "GET /venues/v1/rooms": () => jsonResponse([{ id: "r1", venue_id: "v1", name: "Room A" }]),
+    }));
     renderApp("/slots/s1");
     expect(await screen.findByRole("heading", { name: "Central Library" })).toBeInTheDocument();
     expect(await screen.findByText(/Room A/)).toBeInTheDocument();

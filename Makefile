@@ -25,3 +25,5 @@ frontend-test:
 	docker compose exec frontend npm test
 frontend-check:
 	docker compose exec frontend npm run typecheck
+
+-include prod.mk

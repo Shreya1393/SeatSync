@@ -45,8 +45,9 @@ export function setAuthLostHandler(fn: (() => void) | null): void {
   onAuthLost = fn;
 }
 
-function buildUrl(path: string, query?: Query): string {
-  const url = new URL(API_URL.replace(/\/$/, "") + path);
+/** `base` may be absolute ("https://api.example.com") or same-origin relative ("/api"). */
+export function buildUrl(path: string, query?: Query, base: string = API_URL): string {
+  const url = new URL(base.replace(/\/$/, "") + path, window.location.origin);
   for (const [key, value] of Object.entries(query ?? {})) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
   }

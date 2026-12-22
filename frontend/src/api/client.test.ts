@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { tokenStore } from "../auth/tokenStore";
 import { errorResponse, jsonResponse, mockFetch } from "../test/utils";
-import { ApiError, apiFetch, setAuthLostHandler } from "./client";
+import { ApiError, apiFetch, buildUrl, setAuthLostHandler } from "./client";
 
 const PAIR = { access_token: "new", refresh_token: "r2", token_type: "bearer", expires_in: 900 };
 const authHeader = (init: RequestInit) => (init.headers as Record<string, string>).Authorization;
@@ -98,5 +98,18 @@ describe("apiFetch", () => {
     const fetchMock = mockFetch(() => errorResponse(401, "invalid_credentials", "Invalid email or password"));
     await expect(apiFetch("/auth/login", { method: "POST", body: {} })).rejects.toMatchObject({ code: "invalid_credentials" });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("buildUrl", () => {
+  it("supports a same-origin relative base such as /api", () => {
+    const url = new URL(buildUrl("/slots", { limit: 5, date: undefined }, "/api"));
+    expect(url.origin).toBe(window.location.origin);
+    expect(url.pathname).toBe("/api/slots");
+    expect(url.search).toBe("?limit=5");
+  });
+
+  it("supports an absolute base and tolerates a trailing slash", () => {
+    expect(buildUrl("/x", undefined, "https://api.example.com/")).toBe("https://api.example.com/x");
   });
 });

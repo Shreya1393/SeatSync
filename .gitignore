@@ -5,3 +5,7 @@ __pycache__/
 .pytest_cache/
 node_modules/
 dist/
+.env.prod
+.coverage
+coverage.xml
+htmlcov/
