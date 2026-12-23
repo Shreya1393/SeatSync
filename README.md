@@ -1,11 +1,19 @@
 # SeatSync
 
-[![CI](https://github.com/YOUR_GITHUB_USER/seatsync/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_GITHUB_USER/seatsync/actions/workflows/ci.yml)
+[![CI](https://github.com/Shreya1393/SeatSync/actions/workflows/ci.yml/badge.svg)](https://github.com/Shreya1393/SeatSync/actions/workflows/ci.yml)
 
 A seat and room booking platform built to answer one question properly: **what happens when many people try to book the last seat at the same time?** SeatSync is a modular monolith (FastAPI, PostgreSQL, Redis, Celery) with a React frontend. Payments are simulated; everything around them (holds, idempotency, refunds, notifications) is real.
 
 - Live demo: https://seatsync-web.onrender.com (free hosting, the first request after idle takes about a minute)
-- API docs: https://seatsync-api.onrender.com/docs
+- API docs: https://seatsync-api-5466.onrender.com/docs
+
+## Screenshots
+
+| Search | Seat booking |
+|---|---|
+| ![Search](docs/screenshots/search.png) | ![Booking](docs/screenshots/booking.png) |
+| **My bookings** | **Admin dashboard** |
+| ![My bookings](docs/screenshots/my-bookings.png) | ![Admin dashboard](docs/screenshots/admin.png) |
 
 ## What it does
 
@@ -82,7 +90,7 @@ Redis is an optimisation, not the authority. If it loses every hold, the databas
 | Data | PostgreSQL 16 (GiST exclusion constraint stops overlapping slots in a room), Redis 7 |
 | Background | Celery with beat, transactional outbox |
 | Frontend | React 18, Vite, TypeScript, React Router, TanStack Query |
-| Quality | pytest (200+ tests), Vitest and Testing Library (50+ tests), ruff, GitHub Actions |
+| Quality | pytest, Vitest and Testing Library, ruff, GitHub Actions (CI runs lint, backend tests, frontend checks and a Docker smoke test) |
 | Delivery | Docker Compose for dev and production-like runs, nginx, Render Blueprint |
 
 ## Run it locally
@@ -103,18 +111,7 @@ docker compose exec api pytest -v
 docker compose exec frontend npm test
 ```
 
-A production-like stack (immutable images, nginx proxy, one-shot migration service) runs with `make prod-up` after copying `.env.prod.example` to `.env.prod`.
-
-## Performance
-
-Measured on <your machine>, 4 uvicorn workers, simulated 50 ms payment latency. Raw numbers are in [`backend/loadtest/RESULTS.md`](backend/loadtest/RESULTS.md).
-
-| Scenario | Result |
-|---|---|
-| Search p95, cache off | TBD |
-| Search p95, cache on | TBD |
-| Mixed Locust load, 100 users | TBD requests/s, p95 TBD |
-| 200 clients race for 1 seat | TBD (run `loadtest/last_seat.py`; the pass condition is exactly 1 booking and `booked_count` = 1) |
+A production-like stack (immutable images, nginx proxy, one-shot migration service) runs with `make prod-up` (on Windows: `mingw32-make prod-up`) after copying `.env.prod.example` to `.env.prod`.
 
 ## Deployment
 
